@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b16">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 15%,#102b48,#050914 60%);color:#d9f6ff;font-family:Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:min(560px,100%);text-align:center;border:1px solid #1c9bc8;border-radius:22px;padding:28px 20px;background:#071321dd;box-shadow:0 0 35px #087ca955}
+h1{letter-spacing:8px;color:#55dfff;margin:8px 0}.orb{width:145px;height:145px;border:2px solid #45d9ff;border-radius:50%;margin:24px auto;display:grid;place-items:center;box-shadow:0 0 24px #18bce9,inset 0 0 25px #18bce955;font-size:42px;color:#6ce8ff}
+p{color:#a9cbd8;line-height:1.5}button{border:1px solid #43dfff;background:#07334b;color:#e5fbff;border-radius:12px;padding:14px 18px;font-size:16px;margin:6px;cursor:pointer}button:active{transform:scale(.98)}input{width:100%;padding:15px;border-radius:10px;border:1px solid #267c9b;background:#06101c;color:white;font-size:16px;margin:12px 0}
+#log{min-height:70px;text-align:left;background:#030a12;border:1px solid #17435a;border-radius:12px;padding:12px;margin-top:16px;white-space:pre-wrap;color:#bceeff}
+.small{font-size:12px;color:#789aa9}
+</style>
+</head>
+<body><main>
+<div class="small">PERSONAL AI ASSISTANT • DEMO</div>
+<h1>J.A.R.V.I.S.</h1>
+<div class="orb">◉</div>
+<p id="status">Система готова. Нажми кнопку и разреши доступ к микрофону.</p>
+<button id="start">🎙 Включить режим «Джарвис»</button>
+<div style="margin-top:16px">Или напиши сообщение:</div>
+<input id="msg" placeholder="Например: Привет, Джарвис">
+<button id="send">Отправить</button>
+<div id="log">Джарвис: Здравствуйте. Я демонстрационная версия помощника.</div>
+<p class="small">Важно: это демонстрационный прототип. Он не подключён к настоящему ИИ и не управляет телефоном. Голосовой режим работает только пока страница открыта; браузер может остановить прослушивание.</p>
+</main>
+<script>
+const statusEl=document.getElementById('status'), log=document.getElementById('log'), msg=document.getElementById('msg');
+function say(text){log.textContent='Вы: '+(msg.value||'голосовой запрос')+'\nДжарвис: '+text; if('speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';speechSynthesis.speak(u)}}
+function answer(q){let s=q.toLowerCase(),a='Я пока умею отвечать только на простые демонстрационные команды. Для настоящего ИИ понадобится безопасное подключение к серверу.';if(s.includes('привет'))a='Здравствуйте. Рад вас слышать.';else if(s.includes('время'))a='Сейчас '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});else if(s.includes('дата'))a='Сегодня '+new Date().toLocaleDateString('ru-RU');else if(s.includes('кто ты'))a='Я Джарвис, ваш демонстрационный помощник.';else if(s.includes('помощь'))a='Попробуйте сказать: привет, который час, какая дата, кто ты.';say(a)}
+document.getElementById('send').onclick=()=>{let q=msg.value.trim();if(q)answer(q)};
+msg.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
+document.getElementById('start').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){statusEl.textContent='В этом браузере распознавание речи недоступно. Используй поле для текста.';return}
+ const rec=new SR();rec.lang='ru-RU';rec.interimResults=false;rec.continuous=false;
+ statusEl.textContent='Слушаю. Скажи «Джарвис», затем вопрос.';
+ rec.onresult=e=>{let q=e.results[0][0].transcript;msg.value=q;answer(q)};
+ rec.onerror=()=>statusEl.textContent='Не удалось услышать. Проверь разрешение микрофона и попробуй снова.';
+ rec.onend=()=>statusEl.textContent='Прослушивание остановлено. Нажми кнопку снова.';
+ try{rec.start()}catch(e){statusEl.textContent='Нажми кнопку ещё раз.'}
+};
+</script></body></html>
