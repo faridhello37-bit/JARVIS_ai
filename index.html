@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06111f">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06111f;color:#d9f6ff;font:16px Arial,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+header{text-align:center;padding:24px 0}
+h1{letter-spacing:7px;color:#62dcff;text-shadow:0 0 18px #159bc9}
+#orb{width:120px;height:120px;border:2px solid #35cfff;border-radius:50%;margin:18px auto;box-shadow:0 0 25px #087ca5,inset 0 0 25px #087ca5;display:grid;place-items:center;color:#75e5ff;font-size:30px}
+#chat{height:45vh;min-height:260px;overflow:auto;border:1px solid #17617a;border-radius:14px;padding:14px;background:#081a2b}
+.msg{margin:10px 0;padding:10px 12px;border-radius:10px;line-height:1.4;white-space:pre-wrap}
+.bot{background:#102e43}.user{background:#123d50;text-align:right}
+.controls{display:flex;gap:8px;margin-top:12px}
+input{min-width:0;flex:1;background:#0b2235;border:1px solid #23738f;color:white;border-radius:10px;padding:13px;font-size:16px}
+button{background:#087da5;color:white;border:0;border-radius:10px;padding:12px 15px;font-size:15px}
+.note{color:#8ab7c8;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body><main>
+<header><h1>J.A.R.V.I.S.</h1><div id="orb">AI</div><div>PERSONAL ASSISTANT · ONLINE</div></header>
+<div id="chat" aria-live="polite"><div class="msg bot">Здравствуйте. Я JARVIS — ваш демонстрационный помощник. Напишите сообщение или нажмите 🎙️.</div></div>
+<div class="controls"><input id="entry" placeholder="Напишите сообщение..." autocomplete="off"><button id="send">Отправить</button><button id="mic" title="Голосовой ввод">🎙️</button></div>
+<div class="note">Это первая демонстрационная версия. Пока нет подключения к настоящему ИИ и управления устройством.</div>
+</main>
+<script>
+const chat=document.getElementById('chat'),entry=document.getElementById('entry');
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function answer(t){const s=t.toLowerCase();if(s.includes('привет'))return 'Здравствуйте! Чем могу помочь?';if(s.includes('время'))return 'Сейчас '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});if(s.includes('дата')||s.includes('число'))return 'Сегодня '+new Date().toLocaleDateString('ru-RU');if(s.includes('помощ'))return 'Пока я умею отвечать на приветствие, сообщать дату и время. Подключение настоящего ИИ будет следующим этапом.';return 'Я получил ваше сообщение: «'+t+'». Пока это тестовая версия без подключения к ИИ.'}
+function send(){const t=entry.value.trim();if(!t)return;add(t,'user');entry.value='';const a=answer(t);setTimeout(()=>{add(a,'bot');if('speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(a))}},250)}
+document.getElementById('send').onclick=send;entry.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+document.getElementById('mic').onclick=()=>{if(!SR){add('Голосовой ввод не поддерживается этим браузером. Попробуйте Chrome.','bot');return}const r=new SR();r.lang='ru-RU';r.onresult=e=>{entry.value=e.results[0][0].transcript;send()};r.onerror=()=>add('Не удалось распознать речь. Проверьте разрешение микрофона.','bot');r.start()};
+</script></body></html>
