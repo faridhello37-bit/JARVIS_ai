@@ -2,13 +2,20 @@ export default {
   async fetch(request, env) {
     const cors = {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Content-Type": "application/json; charset=utf-8"
     };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: cors });
+    }
+    if (request.method === "GET") {
+      return new Response(JSON.stringify({
+        service: "JARVIS AI",
+        version: "2.1.0",
+        status: "online"
+      }), { headers: cors });
     }
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ error: "Use POST" }), { status: 405, headers: cors });
