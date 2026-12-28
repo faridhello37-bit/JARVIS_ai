@@ -46,7 +46,7 @@ document.getElementById('install').onclick=async()=>{if(installPrompt){installPr
 document.getElementById('help').onclick=()=>add('Команды: «Открой TradingView», «Открой YouTube», «Открой Telegram», «Открой WhatsApp», «Открой карты», «Установи XTB» (откроется Google Play для установки). Для запуска приложения оно должно быть установлено.','bot');
 function localCommand(raw){
  const q=raw.toLowerCase().trim().replace(/[!.,?]/g,'');
- const install=q.match(/^(установи|скачай)\\s+(.+)$/);
+ const install=q.match(/^(установи|скачай)\s+(.+)$/);
  if(install){
    const app=install[2].trim();
    const searches={'xtb':'XTB','трейдингвью':'TradingView','tradingview':'TradingView','ютуб':'YouTube','youtube':'YouTube','телеграм':'Telegram','telegram':'Telegram','ватсап':'WhatsApp','whatsapp':'WhatsApp'};
@@ -62,11 +62,11 @@ function localCommand(raw){
   {keys:['карты','google maps','гугл карты'],name:'Google Maps',url:'https://maps.google.com/',pkg:'com.google.android.apps.maps'},
   {keys:['spotify','спотифай'],name:'Spotify',url:'https://open.spotify.com/',pkg:'com.spotify.music'}
  ];
- if(/^(открой|запусти|включи)\\s+/.test(q)){
+ if(/^(открой|запусти|включи)\s+/.test(q)){
   const app=apps.find(a=>a.keys.some(k=>q.includes(k)));
   if(app){
    const fallback=encodeURIComponent(app.url);
-   window.location.href='intent://'+app.url.replace(/^https?:\\/\\//,'')+'#Intent;scheme=https;package='+app.pkg+';S.browser_fallback_url='+fallback+';end';
+   window.location.href='intent://'+app.url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package='+app.pkg+';S.browser_fallback_url='+fallback+';end';
    return 'Пытаюсь открыть '+app.name+'. Если приложение не установлено, откроется его веб-страница.';
   }
   if(q.includes('браузер')||q.includes('chrome')){window.location.href='https://www.google.com/';return 'Открываю браузер.'}
