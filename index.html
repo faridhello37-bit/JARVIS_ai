@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#06111f">
+<link rel="manifest" href="./manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>JARVIS AI</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#06111f;color:#d9f6ff;font:16px Arial,sans-serif}
@@ -20,24 +24,61 @@ input{min-width:0;flex:1;background:#0b2235;border:1px solid #23738f;color:white
 button{background:#087da5;color:white;border:0;border-radius:10px;padding:12px 14px;font-size:15px}
 button:disabled{opacity:.55}
 .note{color:#8ab7c8;font-size:12px;margin-top:14px;line-height:1.5}
+#install{display:none;margin:12px auto 0;background:#14506a;width:100%}
+#quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#quick button{flex:1;min-width:120px;background:#12435a}
 </style>
 </head>
 <body><main>
 <header><h1>J.A.R.V.I.S.</h1><div id="orb">AI</div><div>PERSONAL AI ASSISTANT</div><div id="status">ГОТОВ К РАБОТЕ</div></header>
 <div id="chat" aria-live="polite"><div class="msg bot">Здравствуйте. Я JARVIS. Напишите сообщение или нажмите 🎙️, чтобы поговорить со мной.</div></div>
 <div class="controls"><input id="entry" placeholder="Напишите сообщение..." autocomplete="off"><button id="send">Отправить</button><button id="mic" title="Голосовой ввод">🎙️</button></div>
-<div class="note">Голосовой ввод зависит от поддержки браузера. Для работы ИИ сервер должен быть настроен в Cloudflare.</div>
+<div id="quick"><button id="install">Установить JARVIS</button><button id="help">Команды JARVIS</button></div>
+<div class="note">JARVIS может открывать поддерживаемые приложения и страницы. Установка приложений и системные разрешения требуют подтверждения на телефоне. Постоянно слушать микрофон в фоне браузер не может.</div>
 </main>
 <script>
 const WORKER_URL='https://solitary-morning-2c94.faridhello37.workers.dev/';
 const chat=document.getElementById('chat'),entry=document.getElementById('entry'),sendButton=document.getElementById('send'),statusEl=document.getElementById('status');
 const history=[];
 function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
-async function send(){const t=entry.value.trim();if(!t||sendButton.disabled)return;add(t,'user');entry.value='';history.push({role:'user',text:t});sendButton.disabled=true;statusEl.textContent='JARVIS ДУМАЕТ…';
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;document.getElementById('install').style.display='block'});
+document.getElementById('install').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}else add('Чтобы установить JARVIS: меню Chrome ⋮ → Добавить на главный экран / Установить приложение.','bot')};
+document.getElementById('help').onclick=()=>add('Команды: «Открой TradingView», «Открой YouTube», «Открой Telegram», «Открой WhatsApp», «Открой карты», «Установи XTB» (откроется Google Play для установки). Для запуска приложения оно должно быть установлено.','bot');
+function localCommand(raw){
+ const q=raw.toLowerCase().trim().replace(/[!.,?]/g,'');
+ const install=q.match(/^(установи|скачай)\\s+(.+)$/);
+ if(install){
+   const app=install[2].trim();
+   const searches={'xtb':'XTB','трейдингвью':'TradingView','tradingview':'TradingView','ютуб':'YouTube','youtube':'YouTube','телеграм':'Telegram','telegram':'Telegram','ватсап':'WhatsApp','whatsapp':'WhatsApp'};
+   const name=searches[app]||app;
+   window.location.href='https://play.google.com/store/search?q='+encodeURIComponent(name)+'&c=apps';
+   return 'Открыл Google Play с поиском «'+name+'». Нажми «Установить» на телефоне.';
+ }
+ const apps=[
+  {keys:['tradingview','трейдингвью','трейдинг вью'],name:'TradingView',url:'https://www.tradingview.com/',pkg:'com.tradingview.tradingviewapp'},
+  {keys:['youtube','ютуб'],name:'YouTube',url:'https://m.youtube.com/',pkg:'com.google.android.youtube'},
+  {keys:['telegram','телеграм'],name:'Telegram',url:'https://t.me/',pkg:'org.telegram.messenger'},
+  {keys:['whatsapp','ватсап'],name:'WhatsApp',url:'https://web.whatsapp.com/',pkg:'com.whatsapp'},
+  {keys:['карты','google maps','гугл карты'],name:'Google Maps',url:'https://maps.google.com/',pkg:'com.google.android.apps.maps'},
+  {keys:['spotify','спотифай'],name:'Spotify',url:'https://open.spotify.com/',pkg:'com.spotify.music'}
+ ];
+ if(/^(открой|запусти|включи)\\s+/.test(q)){
+  const app=apps.find(a=>a.keys.some(k=>q.includes(k)));
+  if(app){
+   const fallback=encodeURIComponent(app.url);
+   window.location.href='intent://'+app.url.replace(/^https?:\\/\\//,'')+'#Intent;scheme=https;package='+app.pkg+';S.browser_fallback_url='+fallback+';end';
+   return 'Пытаюсь открыть '+app.name+'. Если приложение не установлено, откроется его веб-страница.';
+  }
+  if(q.includes('браузер')||q.includes('chrome')){window.location.href='https://www.google.com/';return 'Открываю браузер.'}
+ }
+ return null;
+}
+async function send(){const t=entry.value.trim();if(!t||sendButton.disabled)return;add(t,'user');entry.value='';const local=localCommand(t);if(local){add(local,'bot');statusEl.textContent='КОМАНДА ВЫПОЛНЕНА';return}history.push({role:'user',text:t});sendButton.disabled=true;statusEl.textContent='JARVIS ДУМАЕТ…';
 try{const response=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-20)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка сервера ('+response.status+')');const answer=String(data.answer||'Не удалось получить ответ.');history.push({role:'assistant',text:answer});add(answer,'bot');if('speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(answer))}statusEl.textContent='НА СВЯЗИ'}
 catch(err){add('Не удалось связаться с ИИ: '+err.message+'. Возможно, код Worker ещё не заменён на сервере Cloudflare.','bot');statusEl.textContent='НЕТ СВЯЗИ С ИИ'}
 finally{sendButton.disabled=false;entry.focus()}}
 document.getElementById('send').onclick=send;entry.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 document.getElementById('mic').onclick=()=>{if(!SR){add('Голосовой ввод не поддерживается этим браузером. Попробуйте Chrome.','bot');return}const r=new SR();r.lang='ru-RU';r.onresult=e=>{entry.value=e.results[0][0].transcript;send()};r.onerror=()=>add('Не удалось распознать речь. Проверьте разрешение микрофона.','bot');r.start()};
 </script></body></html>
