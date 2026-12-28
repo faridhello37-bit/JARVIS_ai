@@ -39,6 +39,20 @@ button:disabled{opacity:.55}
 const WORKER_URL='https://solitary-morning-2c94.faridhello37.workers.dev/';
 const chat=document.getElementById('chat'),entry=document.getElementById('entry'),sendButton=document.getElementById('send'),statusEl=document.getElementById('status');
 const history=[];
+async function checkServer(){
+  statusEl.textContent='ПРОВЕРКА СВЯЗИ…';
+  try{
+    const response=await fetch(WORKER_URL,{method:'GET',cache:'no-store'});
+    const data=await response.json();
+    if(response.ok&&data.service==='JARVIS AI'&&data.status==='online'){
+      statusEl.textContent='СЕРВЕР НА СВЯЗИ · '+data.version;
+    }else{
+      statusEl.textContent='ТРЕБУЕТСЯ ОБНОВИТЬ СЕРВЕР';
+    }
+  }catch(_){
+    statusEl.textContent='НЕТ СВЯЗИ С СЕРВЕРОМ';
+  }
+}
 function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;document.getElementById('install').style.display='block'});
@@ -77,6 +91,7 @@ async function send(){const t=entry.value.trim();if(!t||sendButton.disabled)retu
 try{const response=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-20)})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка сервера ('+response.status+')');const answer=String(data.answer||'Не удалось получить ответ.');history.push({role:'assistant',text:answer});add(answer,'bot');if('speechSynthesis'in window){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(answer);utterance.lang='ru-RU';utterance.rate=0.92;utterance.pitch=0.88;const voices=speechSynthesis.getVoices();const russianVoice=voices.find(v=>v.lang.toLowerCase().startsWith('ru'));if(russianVoice)utterance.voice=russianVoice;speechSynthesis.speak(utterance)}statusEl.textContent='НА СВЯЗИ'}
 catch(err){add('Не удалось связаться с ИИ: '+err.message+'. Возможно, код Worker ещё не заменён на сервере Cloudflare.','bot');statusEl.textContent='НЕТ СВЯЗИ С ИИ'}
 finally{sendButton.disabled=false;entry.focus()}}
+window.addEventListener('load',checkServer);
 document.getElementById('send').onclick=send;entry.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
